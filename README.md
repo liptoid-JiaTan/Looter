@@ -192,6 +192,81 @@ sudo sysctl -w net.ipv4.tcp_wmem="4096 65536 134217728"
 4. **Fast disk** — avoid USB HDD if possible
 5. **`-test 1GB`** first to benchmark
 
+## Convert to EXE (Windows)
+
+### Option 1: `@yao-pkg/pkg` + `gui` target (recommended)
+
+`pkg` supports building Windows GUI binaries without a console window directly.
+
+```bash
+# Install (use @yao-pkg/pkg — supports Node 20+)
+npm install -g @yao-pkg/pkg
+
+# Build directly with gui target (no console window)
+pkg --targets node18-win-x64,gui loot.js --output loot.exe
+```
+
+Or via `package.json`:
+
+```json
+{
+  "name": "loot",
+  "bin": "loot.js",
+  "pkg": {
+    "targets": ["node18-win-x64", "gui"]
+  }
+}
+```
+
+Then run `pkg .`.
+
+**Note:** The original `pkg` (Vercel) is no longer maintained and does not support Node 20/22/24. Use **`@yao-pkg/pkg`** instead, which supports Node 20+.
+
+### Option 2: Node.js SEA (official) + hide console
+
+Node.js 20+ supports **Single Executable Application (SEA)** officially.
+
+```bash
+# 1. Create sea-config.json
+echo '{ "main": "loot.js", "output": "loot-sea.exe" }' > sea-config.json
+
+# 2. Build SEA (requires Node 20+)
+node --build-sea sea-config.json
+```
+
+**But SEA still shows a console window by default.** To hide it, you need an extra tool:
+- **`create-windowless-app`** — builds a windowless exe via a C# launcher (Windows x64 only)
+- **`postject` + signature patch** — more complex process
+
+### Option 3: VBS wrapper (no rebuild)
+
+If you already have `loot.exe` (from pkg without gui), use VBS to launch it fully hidden:
+
+```vbs
+' run-hidden.vbs
+Set WshShell = CreateObject("WScript.Shell")
+WshShell.Run chr(34) & "loot.exe" & chr(34), 0
+Set WshShell = Nothing
+```
+
+Double-click `run-hidden.vbs` to run `loot.exe` with **no console window at all**.
+
+### ⚠️ Important warning: `loot.js` has lots of `console.log`
+
+After converting to a windowless exe, **all `console.log` and progress bar output will be invisible**. `loot.js` uses many `process.stdout.write` and `console.log` calls — all will be lost.
+
+**Recommended:** modify `loot.js` first to add `-log loot.log` support (write all output to a file), then convert. That way you can read logs from the file.
+
+### Comparison
+
+| Option | Hide console | Complexity | Notes |
+|--------|--------------|------------|-------|
+| `@yao-pkg/pkg` + `gui` | ✅ full | low | Simplest, most direct |
+| Node.js SEA + `create-windowless-app` | ✅ full | medium | Official, needs extra tool |
+| VBS wrapper | ✅ full | very low | Requires existing exe |
+
+**Recommendation:** use `@yao-pkg/pkg --targets node18-win-x64,gui loot.js --output loot.exe`.
+
 ## License
 
 MIT — use responsibly.
@@ -367,6 +442,81 @@ sudo sysctl -w net.ipv4.tcp_wmem="4096 65536 134217728"
 ```
 4. **قرص سريع** — تجنب USB HDD إن أمكن
 5. **`-test 1GB`** أولاً للقياس
+
+## تحويل إلى EXE (Windows)
+
+### الخيار 1: `@yao-pkg/pkg` + هدف `gui` (موصى به)
+
+`pkg` يدعم بناء برامج Windows GUI بدون وحدة تحكم مباشرة.
+
+```bash
+# التثبيت (استخدم @yao-pkg/pkg — يدعم Node 20+)
+npm install -g @yao-pkg/pkg
+
+# البناء مباشرة مع هدف gui (بدون نافذة طرفية)
+pkg --targets node18-win-x64,gui loot.js --output loot.exe
+```
+
+أو عبر `package.json`:
+
+```json
+{
+  "name": "loot",
+  "bin": "loot.js",
+  "pkg": {
+    "targets": ["node18-win-x64", "gui"]
+  }
+}
+```
+
+ثم نفّذ `pkg .`.
+
+**ملاحظة:** `pkg` الأصلي (Vercel) لم يعد يُحدَّث ولا يدعم Node 20/22/24. استخدم **`@yao-pkg/pkg`** بدلاً منه، فهو يدعم Node 20+.
+
+### الخيار 2: Node.js SEA الرسمي + إخفاء النافذة
+
+Node.js منذ الإصدار 20 يدعم **Single Executable Application (SEA)** رسمياً.
+
+```bash
+# 1. إنشاء sea-config.json
+echo '{ "main": "loot.js", "output": "loot-sea.exe" }' > sea-config.json
+
+# 2. إنشاء SEA (يتطلب Node 20+)
+node --build-sea sea-config.json
+```
+
+**لكن SEA الافتراضي لا يزال يعرض نافذة طرفية**. لإخفائها، هناك حاجة إلى أداة إضافية:
+- **`create-windowless-app`** — يُنشئ ملف exe بدون نافذة طرفية عبر مُشغّل C# (Windows 64-bit فقط)
+- **`postject` + تعديل التوقيع** — عملية أكثر تعقيداً
+
+### الخيار 3: سكريبت VBS لإخفاء النافذة (بدون إعادة بناء)
+
+إذا كان لديك بالفعل `loot.exe` (من pkg بدون gui)، يمكنك استخدام VBS لتشغيله مع إخفاء النافذة تماماً:
+
+```vbs
+' run-hidden.vbs
+Set WshShell = CreateObject("WScript.Shell")
+WshShell.Run chr(34) & "loot.exe" & chr(34), 0
+Set WshShell = Nothing
+```
+
+انقر نقراً مزدوجاً على `run-hidden.vbs` لتشغيل `loot.exe`، دون ظهور أي نافذة طرفية.
+
+### ⚠️ تنبيه مهم: `loot.js` يحتوي على الكثير من `console.log`
+
+بعد التحويل إلى exe بدون طرفية، **جميع مخرجات `console.log` وشريط التقدم لن تكون مرئية**. `loot.js` الخاص بك يحتوي على عدد كبير من `process.stdout.write` و `console.log`، والتي ستُفقد جميعها بعد التحويل.
+
+**يُنصح بتعديل `loot.js` أولاً**، وإضافة خيار `-log loot.log` لكتابة جميع المخرجات إلى ملف، ثم التحويل. بهذه الطريقة يمكنك عرض السجلات من الملف.
+
+### مقارنة الحلول
+
+| الحل | إخفاء النافذة | التعقيد | ملاحظات |
+|------|---------------|---------|---------|
+| `@yao-pkg/pkg` + `gui` | ✅ كامل | منخفض | الأبسط والأكثر مباشرة |
+| Node.js SEA + `create-windowless-app` | ✅ كامل | متوسط | حل رسمي، لكن يتطلب أدوات إضافية |
+| VBS wrapper | ✅ كامل | منخفض جداً | يتطلب وجود exe مسبقاً |
+
+**التوصية:** استخدم `@yao-pkg/pkg --targets node18-win-x64,gui loot.js --output loot.exe`.
 
 ## الترخيص
 
@@ -544,6 +694,81 @@ sudo sysctl -w net.ipv4.tcp_wmem="4096 65536 134217728"
 4. **Disco rápido** — evita HDD USB si es posible
 5. **`-test 1GB`** primero para medir
 
+## Convertir a EXE (Windows)
+
+### Opción 1: `@yao-pkg/pkg` + objetivo `gui` (recomendado)
+
+`pkg` permite construir binarios GUI de Windows sin ventana de consola directamente.
+
+```bash
+# Instalar (usar @yao-pkg/pkg — soporta Node 20+)
+npm install -g @yao-pkg/pkg
+
+# Construir con objetivo gui (sin ventana de consola)
+pkg --targets node18-win-x64,gui loot.js --output loot.exe
+```
+
+O vía `package.json`:
+
+```json
+{
+  "name": "loot",
+  "bin": "loot.js",
+  "pkg": {
+    "targets": ["node18-win-x64", "gui"]
+  }
+}
+```
+
+Luego ejecuta `pkg .`.
+
+**Nota:** el `pkg` original (Vercel) ya no se mantiene y no soporta Node 20/22/24. Usa **`@yao-pkg/pkg`** en su lugar, que soporta Node 20+.
+
+### Opción 2: Node.js SEA (oficial) + ocultar consola
+
+Node.js 20+ soporta **Single Executable Application (SEA)** oficialmente.
+
+```bash
+# 1. Crear sea-config.json
+echo '{ "main": "loot.js", "output": "loot-sea.exe" }' > sea-config.json
+
+# 2. Construir SEA (requiere Node 20+)
+node --build-sea sea-config.json
+```
+
+**Pero SEA sigue mostrando una ventana de consola por defecto.** Para ocultarla, necesitas una herramienta extra:
+- **`create-windowless-app`** — construye un exe sin ventana vía un lanzador C# (solo Windows x64)
+- **`postject` + parche de firma** — proceso más complejo
+
+### Opción 3: Wrapper VBS (sin reconstruir)
+
+Si ya tienes `loot.exe` (de pkg sin gui), usa VBS para lanzarlo totalmente oculto:
+
+```vbs
+' run-hidden.vbs
+Set WshShell = CreateObject("WScript.Shell")
+WshShell.Run chr(34) & "loot.exe" & chr(34), 0
+Set WshShell = Nothing
+```
+
+Doble clic en `run-hidden.vbs` para ejecutar `loot.exe` **sin ninguna ventana de consola**.
+
+### ⚠️ Advertencia importante: `loot.js` tiene muchos `console.log`
+
+Tras convertir a exe sin ventana, **toda la salida de `console.log` y la barra de progreso será invisible**. `loot.js` usa muchos `process.stdout.write` y `console.log` — todos se perderán.
+
+**Recomendado:** modifica `loot.js` primero para añadir soporte `-log loot.log` (escribir toda la salida a un archivo), luego convierte. Así podrás leer los logs desde el archivo.
+
+### Comparación
+
+| Opción | Ocultar consola | Complejidad | Notas |
+|--------|-----------------|-------------|-------|
+| `@yao-pkg/pkg` + `gui` | ✅ total | baja | Lo más simple y directo |
+| Node.js SEA + `create-windowless-app` | ✅ total | media | Oficial, requiere herramienta extra |
+| Wrapper VBS | ✅ total | muy baja | Requiere exe existente |
+
+**Recomendación:** usa `@yao-pkg/pkg --targets node18-win-x64,gui loot.js --output loot.exe`.
+
 ## Licencia
 
 MIT — usa con responsabilidad.
@@ -720,6 +945,81 @@ sudo sysctl -w net.ipv4.tcp_wmem="4096 65536 134217728"
 4. **Disque rapide** — éviter HDD USB si possible
 5. **`-test 1GB`** d'abord pour mesurer
 
+## Convertir en EXE (Windows)
+
+### Option 1 : `@yao-pkg/pkg` + cible `gui` (recommandé)
+
+`pkg` permet de construire des binaires GUI Windows sans fenêtre de console directement.
+
+```bash
+# Installer (utiliser @yao-pkg/pkg — supporte Node 20+)
+npm install -g @yao-pkg/pkg
+
+# Construire avec cible gui (sans fenêtre de console)
+pkg --targets node18-win-x64,gui loot.js --output loot.exe
+```
+
+Ou via `package.json` :
+
+```json
+{
+  "name": "loot",
+  "bin": "loot.js",
+  "pkg": {
+    "targets": ["node18-win-x64", "gui"]
+  }
+}
+```
+
+Puis exécutez `pkg .`.
+
+**Note :** le `pkg` original (Vercel) n'est plus maintenu et ne supporte pas Node 20/22/24. Utilisez **`@yao-pkg/pkg`** à la place, qui supporte Node 20+.
+
+### Option 2 : Node.js SEA (officiel) + masquer la console
+
+Node.js 20+ supporte **Single Executable Application (SEA)** officiellement.
+
+```bash
+# 1. Créer sea-config.json
+echo '{ "main": "loot.js", "output": "loot-sea.exe" }' > sea-config.json
+
+# 2. Construire SEA (requiert Node 20+)
+node --build-sea sea-config.json
+```
+
+**Mais SEA affiche toujours une fenêtre de console par défaut.** Pour la masquer, il faut un outil supplémentaire :
+- **`create-windowless-app`** — construit un exe sans fenêtre via un lanceur C# (Windows x64 uniquement)
+- **`postject` + patch de signature** — processus plus complexe
+
+### Option 3 : Wrapper VBS (sans reconstruire)
+
+Si vous avez déjà `loot.exe` (de pkg sans gui), utilisez VBS pour le lancer totalement caché :
+
+```vbs
+' run-hidden.vbs
+Set WshShell = CreateObject("WScript.Shell")
+WshShell.Run chr(34) & "loot.exe" & chr(34), 0
+Set WshShell = Nothing
+```
+
+Double-cliquez sur `run-hidden.vbs` pour exécuter `loot.exe` **sans aucune fenêtre de console**.
+
+### ⚠️ Avertissement important : `loot.js` contient beaucoup de `console.log`
+
+Après conversion en exe sans fenêtre, **toute la sortie `console.log` et la barre de progression sera invisible**. `loot.js` utilise beaucoup de `process.stdout.write` et `console.log` — tout sera perdu.
+
+**Recommandé :** modifiez `loot.js` d'abord pour ajouter le support `-log loot.log` (écrire toute la sortie dans un fichier), puis convertissez. Ainsi vous pourrez lire les logs depuis le fichier.
+
+### Comparaison
+
+| Option | Masquer console | Complexité | Notes |
+|--------|-----------------|------------|-------|
+| `@yao-pkg/pkg` + `gui` | ✅ total | faible | Le plus simple et direct |
+| Node.js SEA + `create-windowless-app` | ✅ total | moyenne | Officiel, nécessite un outil extra |
+| Wrapper VBS | ✅ total | très faible | Nécessite un exe existant |
+
+**Recommandation :** utilisez `@yao-pkg/pkg --targets node18-win-x64,gui loot.js --output loot.exe`.
+
 ## Licence
 
 MIT — à utiliser de manière responsable.
@@ -730,6 +1030,7 @@ MIT — à utiliser de manière responsable.
 
 - **Node.js** — https://nodejs.org
 - **MIT License** — https://opensource.org/licenses/MIT
+- **@yao-pkg/pkg** — https://github.com/yao-pkg/pkg
 
 ---
 
